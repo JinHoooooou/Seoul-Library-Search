@@ -179,6 +179,46 @@
 - `./gradlew build -x test` 성공 (테스트는 DB 미연결로 제외)
 
 ---
+
+## 7. TASK-003: 캐싱 인프라 구성
+
+**일시:** 2026-01-30
+**요청:** TASK-003 수행
+
+**조치 내용:**
+
+### Spring Cache + Redis 설정
+- `infrastructure/config/RedisCacheConfig.java` 생성
+- `@EnableCaching` 활성화
+- CacheManager 설정: RedisCacheManager with 개별 TTL
+- RedisTemplate 설정: String Key + JSON Value (Jackson 직렬화)
+
+**캐시 전략:**
+
+| 캐시 이름 | TTL | 용도 |
+|----------|-----|------|
+| `bookSearch` | 1시간 | 도서 검색 결과 (TRD 8.2) |
+| `libraryList` | 24시간 | 도서관 목록 정보 |
+| `bookstorePrice` | 6시간 | 서점 가격 정보 |
+
+### Jackson ObjectMapper 설정
+- JavaTimeModule 등록 (LocalDateTime 등 Java 8 시간 타입 지원)
+- `WRITE_DATES_AS_TIMESTAMPS` 비활성화 (ISO-8601 포맷)
+- Null 값 캐싱 비활성화
+
+### 테스트 코드
+- `RedisCacheConfigTest.java`: Bean 생성 검증
+- `RedisConnectionTest.java`: Redis 연결 및 데이터 저장/조회 테스트
+
+### 문서화
+- `backend/README.md` 생성: 로컬 개발 환경 설정, Docker 사용법, 주요 명령어, 트러블슈팅
+
+### 빌드 검증
+- `./gradlew build -x test` 성공
+- Redis 연결 테스트는 사용자 수동 확인 필요 (`docker exec -it library-redis redis-cli ping`)
+
+---
+
 ## 변경 이력 (Changelog)
 
 | 일시 | 변경 대상     | 변경 내용                                                           |
@@ -190,6 +230,8 @@
 | 2026-01-30 | backend/  | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조 |
 | 2026-01-30 | frontend/ | TASK-004 완료 - React + Vite 초기 설정 및 라우팅/구조 구성              |
 | 2026-01-30 | backend/  | TASK-002 완료 - Docker Compose(PostgreSQL/Redis), Flyway 스키마/Entity 추가 |
+| 2026-01-30 | backend/  | TASK-003 완료 - Redis 캐시 설정, CacheManager/RedisTemplate 구성 |
+| 2026-01-30 | backend/  | backend/README.md 생성 - 로컬 개발 환경 설정 가이드 |
 
 ---
 

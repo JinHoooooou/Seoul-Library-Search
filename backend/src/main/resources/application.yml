@@ -20,6 +20,9 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  cache:
+    type: redis
+
   # Jackson
   jackson:
     default-property-inclusion: non_null
