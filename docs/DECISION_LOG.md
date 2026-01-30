@@ -112,15 +112,46 @@
 
 ---
 
+## 5. TASK-004: Frontend 프로젝트 초기 설정
+
+**일시:** 2026-01-30
+**요청:** TASK-004부터 진행 (TASK-002, 003 건너뜀)
+
+**결정 사항:**
+
+| # | 결정 항목 | 확정 내용 |
+|---|----------|----------|
+| 1 | UI 라이브러리 | **Tailwind CSS** (TASK-005에서 설치) |
+| 2 | 상태관리 | **Zustand** (TASK-005에서 설치) |
+| 3 | React 버전 | **19.2.0** (Vite 기본 생성) |
+| 4 | Vite 버전 | **7.2.4** |
+| 5 | TypeScript | **5.9.3** (`verbatimModuleSyntax`, `erasableSyntaxOnly` 활성) |
+| 6 | react-router-dom | **7.13.0** |
+
+**조치 내용:**
+- Vite + React + TypeScript 프로젝트는 MINGW64 셸 호환 이슈로 사용자가 수동 생성
+- vite.config.ts: `@/` 경로 별칭, API 프록시(`/api` → `localhost:8080`) 설정
+- tsconfig.app.json: `@/*` → `src/*` 경로 매핑 추가
+- index.html: `lang="ko"`, 제목 한글화
+- React Router: `createBrowserRouter`로 7개 라우트 정의
+- 7개 placeholder 페이지 생성 (Home, BookDetail, Libraries, LibraryDetail, Notifications, LoginPage, SignupPage)
+- App.tsx: `RouterProvider` 적용
+- 디렉토리 구조 생성: `components/common/`, `services/`, `stores/`, `hooks/`, `types/`, `utils/` (.gitkeep)
+- Vite 기본 파일 정리 (App.css, index.css 초기화, react.svg 삭제)
+- `npx vite build` 성공 확인 (49 modules, 2.63s)
+- Node.js 20.16.0 → 20.19+ 업그레이드 권장 경고 확인
+
+---
 ## 변경 이력 (Changelog)
 
-| 일시 | 변경 대상 | 변경 내용 |
-|------|----------|----------|
-| 2026-01-30 | PRD.md | 개발 일정 9-Phase 15주로 갱신 |
-| 2026-01-30 | TRD.md | 기술 스택 Spring Boot 기준 전면 갱신 (18곳) |
-| 2026-01-30 | TASKS.md | PostgreSQL 14+, 신규 태스크 3개, 집계 갱신 |
-| 2026-01-30 | CLAUDE.md | 신규 생성 (PRD/TRD/TASKS 기반 프로젝트 컨텍스트) |
-| 2026-01-30 | backend/ | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조 |
+| 일시 | 변경 대상     | 변경 내용                                                           |
+|------|-----------|-----------------------------------------------------------------|
+| 2026-01-30 | PRD.md    | 개발 일정 9-Phase 15주로 갱신                                           |
+| 2026-01-30 | TRD.md    | 기술 스택 Spring Boot 기준 전면 갱신 (18곳)                                |
+| 2026-01-30 | TASKS.md  | PostgreSQL 14+, 신규 태스크 3개, 집계 갱신                                |
+| 2026-01-30 | CLAUDE.md | 신규 생성 (PRD/TRD/TASKS 기반 프로젝트 컨텍스트)                              |
+| 2026-01-30 | backend/  | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조 |
+| 2026-01-30 | frontend/ | TASK-004 완료 - React + Vite 초기 설정 및 라우팅/구조 구성              |
 
 ---
 
