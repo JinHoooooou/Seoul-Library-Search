@@ -142,6 +142,43 @@
 - Node.js 20.16.0 → 20.19+ 업그레이드 권장 경고 확인
 
 ---
+
+## 6. TASK-002: 데이터베이스 환경 구성
+
+**일시:** 2026-01-30
+**요청:** TASK-002 수행
+
+**조치 내용:**
+
+### Docker Compose
+- 프로젝트 루트에 `docker-compose.yml` 생성
+- PostgreSQL 14 컨테이너 (`library-postgres`, port 5432, DB: `library_db`)
+- Redis 7 컨테이너 (`library-redis`, port 6379)
+- 둘 다 healthcheck 및 named volume 설정
+
+### Flyway 마이그레이션
+- `V1__init_schema.sql` 생성 (6개 테이블 + 6개 인덱스)
+
+| 테이블 | 설명 | 비고 |
+|--------|------|------|
+| `users` | 사용자 계정 | email UNIQUE |
+| `books` | 도서 메타데이터 | isbn UNIQUE |
+| `libraries` | 도서관 정보 | 위도/경도 포함 |
+| `library_books` | 소장/대여 정보 | FK(library, book), UNIQUE(library_id, book_id) |
+| `notifications` | 알림 신청 | FK(user, book, library) |
+| `search_history` | 검색 기록 | FK(user) |
+
+### JPA Entity
+- `domain/entity/` 패키지에 6개 Entity 클래스 생성
+- Lombok (`@Getter`, `@NoArgsConstructor`, `@Builder`) 활용
+- 모든 연관관계 `FetchType.LAZY` 적용
+- `@PreUpdate`로 `updatedAt` 자동 갱신
+- TRD 스키마에 `created_at`, `updated_at` 컬럼 보강 (감사 추적용)
+
+### 빌드 검증
+- `./gradlew build -x test` 성공 (테스트는 DB 미연결로 제외)
+
+---
 ## 변경 이력 (Changelog)
 
 | 일시 | 변경 대상     | 변경 내용                                                           |
@@ -152,6 +189,7 @@
 | 2026-01-30 | CLAUDE.md | 신규 생성 (PRD/TRD/TASKS 기반 프로젝트 컨텍스트)                              |
 | 2026-01-30 | backend/  | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조 |
 | 2026-01-30 | frontend/ | TASK-004 완료 - React + Vite 초기 설정 및 라우팅/구조 구성              |
+| 2026-01-30 | backend/  | TASK-002 완료 - Docker Compose(PostgreSQL/Redis), Flyway 스키마/Entity 추가 |
 
 ---
 
