@@ -1,7 +1,7 @@
 # 서울 공공 도서관 책 검색 서비스
 ## Decision Log (의사결정 기록)
 
-**최종 갱신일:** 2026년 2월 2일
+**최종 갱신일:** 2026년 2월 2일 (TASK-006 완료)
 
 ---
 
@@ -286,21 +286,142 @@
 
 ---
 
+## 9. TASK-006: Book 엔티티 - Value Object 구현
+
+**일시:** 2026-02-02
+**요청:** TASK-006 수행 (Book 엔티티에 Value Object 적용)
+
+**배경:**
+
+- TASK-002에서 기본 JPA Entity 생성 완료
+- TASK-006~011은 도메인 엔티티에 Value Object 패턴 적용 요구
+- Clean Architecture 및 DDD 원칙 준수 목적
+
+**조치 내용:**
+
+### 1. Value Object 패키지 생성
+
+`backend/src/main/java/com/library/domain/vo/` 패키지 생성
+
+### 2. Value Object 구현 (4개)
+
+#### ISBN.java
+
+- ISBN-10 (10자리) 또는 ISBN-13 (13자리) 유효성 검증
+- 하이픈 제거 정규화
+- `@Embeddable` 적용
+- 불변 객체 (팩토리 메서드 `of()`)
+- 비즈니스 메서드: `isIsbn13()`, `isIsbn10()`, `toFormattedString()`
+
+#### Title.java
+
+- 필수값 검증
+- 최대 500자 제한
+- 불변 객체
+- 비즈니스 메서드: `contains()`, `startsWith()`
+
+#### Author.java
+
+- 선택값 (null 허용)
+- 최대 200자 제한
+- 불변 객체
+- 비즈니스 메서드: `isPresent()`, `contains()`
+
+#### Publisher.java
+
+- 선택값 (null 허용)
+- 최대 200자 제한
+- 불변 객체
+- 비즈니스 메서드: `isPresent()`, `contains()`
+
+### 3. Book 엔티티 리팩토링
+
+**변경 전:**
+
+```java
+
+@Column(length = 13, unique = true)
+private String isbn;
+
+@Column(length = 500, nullable = false)
+private String title;
+
+private String author;
+private String publisher;
+```
+
+**변경 후:**
+
+```java
+
+@Embedded
+private ISBN isbn;
+
+@Embedded
+private Title title;
+
+@Embedded
+private Author author;
+
+@Embedded
+private Publisher publisher;
+```
+
+**추가 개선사항:**
+
+- 팩토리 메서드 패턴 적용: `Book.create()`
+- 비즈니스 로직 메서드 추가:
+  - `titleContains()`, `authorContains()`, `publisherContains()`
+  - `isPublishedIn(int year)`, `isNewRelease()` (1년 이내 신간 판단)
+- `update()` 메서드: 도서 정보 수정 (VO 유효성 검증 자동)
+- `category` 필드 추가 (도서 분류용)
+- 인덱스 추가: `@Index(name = "idx_book_title")`, `@Index(name = "idx_book_author")`
+
+### 4. 장점
+
+**타입 안전성:**
+
+- 컴파일 타임에 타입 체크
+- ISBN은 ISBN 타입으로만 표현
+
+**유효성 검증:**
+
+- Value Object 생성 시점에 검증
+- 잘못된 값은 객체 생성 불가 (불변성 보장)
+
+**도메인 로직 캡슐화:**
+
+- ISBN 포맷팅, 제목 검색 등 비즈니스 로직이 VO에 위치
+- 엔티티 코드 간결화
+
+**재사용성:**
+
+- ISBN, Title 등은 다른 도메인에서도 재사용 가능
+
+### 빌드 검증
+
+- `./gradlew build -x test` 성공
+
+---
+
 ## 변경 이력 (Changelog)
 
-| 일시 | 변경 대상     | 변경 내용                                                           |
-|------|-----------|-----------------------------------------------------------------|
-| 2026-01-30 | PRD.md    | 개발 일정 9-Phase 15주로 갱신                                           |
-| 2026-01-30 | TRD.md    | 기술 스택 Spring Boot 기준 전면 갱신 (18곳)                                |
-| 2026-01-30 | TASKS.md  | PostgreSQL 14+, 신규 태스크 3개, 집계 갱신                                |
-| 2026-01-30 | CLAUDE.md | 신규 생성 (PRD/TRD/TASKS 기반 프로젝트 컨텍스트)                              |
-| 2026-01-30 | backend/  | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조 |
-| 2026-01-30 | frontend/ | TASK-004 완료 - React + Vite 초기 설정 및 라우팅/구조 구성              |
-| 2026-01-30 | backend/  | TASK-002 완료 - Docker Compose(PostgreSQL/Redis), Flyway 스키마/Entity 추가 |
-| 2026-01-30 | backend/  | TASK-003 완료 - Redis 캐시 설정, CacheManager/RedisTemplate 구성 |
-| 2026-01-30 | backend/  | backend/README.md 생성 - 로컬 개발 환경 설정 가이드 |
-| 2026-02-02 | frontend/ | TASK-005 완료 - Tailwind CSS, Zustand, Axios 설정 및 API 서비스 레이어 구성 |
-| 2026-02-02 | frontend/ | frontend/README.md 업데이트 - 기술 스택 및 프로젝트 구조 문서화 |
+| 일시         | 변경 대상     | 변경 내용                                                                   |
+|------------|-----------|-------------------------------------------------------------------------|
+| 2026-01-30 | PRD.md    | 개발 일정 9-Phase 15주로 갱신                                                   |
+| 2026-01-30 | TRD.md    | 기술 스택 Spring Boot 기준 전면 갱신 (18곳)                                        |
+| 2026-01-30 | TASKS.md  | PostgreSQL 14+, 신규 태스크 3개, 집계 갱신                                        |
+| 2026-01-30 | CLAUDE.md | 신규 생성 (PRD/TRD/TASKS 기반 프로젝트 컨텍스트)                                      |
+| 2026-01-30 | backend/  | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조         |
+| 2026-01-30 | frontend/ | TASK-004 완료 - React + Vite 초기 설정 및 라우팅/구조 구성                            |
+| 2026-01-30 | backend/  | TASK-002 완료 - Docker Compose(PostgreSQL/Redis), Flyway 스키마/Entity 추가    |
+| 2026-01-30 | backend/  | TASK-003 완료 - Redis 캐시 설정, CacheManager/RedisTemplate 구성                |
+| 2026-01-30 | backend/  | backend/README.md 생성 - 로컬 개발 환경 설정 가이드                                  |
+| 2026-02-02 | frontend/ | TASK-005 완료 - Tailwind CSS, Zustand, Axios 설정 및 API 서비스 레이어 구성          |
+| 2026-02-02 | frontend/ | frontend/README.md 업데이트 - 기술 스택 및 프로젝트 구조 문서화                           |
+| 2026-02-02 | docs/     | LOCAL_SETUP.md, README.md, 실행 스크립트 생성 - 로컬 실행 가이드                       |
+| 2026-02-02 | backend/  | TASK-006 완료 - Book 엔티티 Value Object 적용 (ISBN, Title, Author, Publisher) |
+| 2026-02-02 | backend/  | domain/vo 패키지 생성 - DDD Value Object 패턴 적용 시작                            |
 
 ---
 
