@@ -1,7 +1,7 @@
 spring:
   # DataSource - TASK-002에서 실제 연결 설정
   datasource:
-    url: jdbc:postgresql://localhost:5432/library_db
+    url: jdbc:postgresql://localhost:5433/library_db
     username: admin
     password: password
     driver-class-name: org.postgresql.Driver
