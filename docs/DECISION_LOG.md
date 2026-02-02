@@ -1,7 +1,7 @@
 # 서울 공공 도서관 책 검색 서비스
 ## Decision Log (의사결정 기록)
 
-**최종 갱신일:** 2026년 1월 30일
+**최종 갱신일:** 2026년 2월 2일
 
 ---
 
@@ -232,6 +232,75 @@
 | 2026-01-30 | backend/  | TASK-002 완료 - Docker Compose(PostgreSQL/Redis), Flyway 스키마/Entity 추가 |
 | 2026-01-30 | backend/  | TASK-003 완료 - Redis 캐시 설정, CacheManager/RedisTemplate 구성 |
 | 2026-01-30 | backend/  | backend/README.md 생성 - 로컬 개발 환경 설정 가이드 |
+
+---
+
+## 8. TASK-005: Frontend UI 및 상태관리 설정
+
+**일시:** 2026-02-02
+**요청:** TASK-005 수행
+
+**조치 내용:**
+
+### 1. Tailwind CSS 설치 및 설정
+- `tailwind.config.js` 생성: content 경로, primary 컬러 팔레트 정의
+- `postcss.config.js` 생성: Tailwind + Autoprefixer 플러그인
+- `src/index.css` 업데이트: Tailwind directives, 커스텀 컴포넌트 클래스 (btn-primary, btn-secondary, card, input-field)
+
+**Tailwind 버전:** 3.4.17
+
+### 2. Zustand 상태관리 설정
+- `stores/authStore.ts`: 사용자 인증 상태 (user, JWT 토큰), persist 미들웨어
+- `stores/searchStore.ts`: 검색 기록 최대 10개, 중복 제거, persist
+- `stores/uiStore.ts`: 전역 로딩, Toast 메시지, 모바일 메뉴
+- `stores/index.ts`: 통합 export
+
+**Zustand 버전:** 5.0.3
+
+### 3. Axios 인스턴스 설정
+- `services/api.ts`:
+  - baseURL: `/api` (Vite 프록시)
+  - Request 인터셉터: JWT 토큰 자동 헤더 추가, 요청 로깅
+  - Response 인터셉터: 401 Unauthorized → 토큰 자동 갱신 시도, 에러 메시지 추출
+
+**Axios 버전:** 1.7.9
+
+### 4. API 서비스 레이어 구성
+- `services/authService.ts`: 로그인, 회원가입, 토큰 갱신
+- `services/bookService.ts`: 검색, 자동완성, 상세, 도서관 소장 정보, 서점 정보
+- `services/libraryService.ts`: 도서관 목록, 상세
+- `services/notificationService.ts`: 알림 신청, 조회, 취소
+- `services/index.ts`: 통합 export
+
+### 5. TypeScript 타입 정의
+- `types/user.ts`: User, LoginRequest, LoginResponse, SignupRequest
+- `types/book.ts`: Book, SearchType, BookSearchParams, LibraryBook, BookstoreInfo
+- `types/library.ts`: Library, LibrarySearchParams
+- `types/notification.ts`: Notification, NotificationCreateRequest
+
+### 6. 문서화
+- `frontend/README.md` 업데이트: 기술 스택, 프로젝트 구조, 주요 기능, 개발 환경 설정, Vite/Tailwind 커스터마이징 가이드
+
+### 빌드 검증
+- `npm run build` 성공 확인
+
+---
+
+## 변경 이력 (Changelog)
+
+| 일시 | 변경 대상     | 변경 내용                                                           |
+|------|-----------|-----------------------------------------------------------------|
+| 2026-01-30 | PRD.md    | 개발 일정 9-Phase 15주로 갱신                                           |
+| 2026-01-30 | TRD.md    | 기술 스택 Spring Boot 기준 전면 갱신 (18곳)                                |
+| 2026-01-30 | TASKS.md  | PostgreSQL 14+, 신규 태스크 3개, 집계 갱신                                |
+| 2026-01-30 | CLAUDE.md | 신규 생성 (PRD/TRD/TASKS 기반 프로젝트 컨텍스트)                              |
+| 2026-01-30 | backend/  | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조 |
+| 2026-01-30 | frontend/ | TASK-004 완료 - React + Vite 초기 설정 및 라우팅/구조 구성              |
+| 2026-01-30 | backend/  | TASK-002 완료 - Docker Compose(PostgreSQL/Redis), Flyway 스키마/Entity 추가 |
+| 2026-01-30 | backend/  | TASK-003 완료 - Redis 캐시 설정, CacheManager/RedisTemplate 구성 |
+| 2026-01-30 | backend/  | backend/README.md 생성 - 로컬 개발 환경 설정 가이드 |
+| 2026-02-02 | frontend/ | TASK-005 완료 - Tailwind CSS, Zustand, Axios 설정 및 API 서비스 레이어 구성 |
+| 2026-02-02 | frontend/ | frontend/README.md 업데이트 - 기술 스택 및 프로젝트 구조 문서화 |
 
 ---
 
