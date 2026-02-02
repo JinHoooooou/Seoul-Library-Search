@@ -1,7 +1,7 @@
 # 서울 공공 도서관 책 검색 서비스
 ## Decision Log (의사결정 기록)
 
-**최종 갱신일:** 2026년 2월 2일 (TASK-006 완료)
+**최종 갱신일:** 2026년 2월 2일 (TASK-006, 007 완료)
 
 ---
 
@@ -404,24 +404,149 @@ private Publisher publisher;
 
 ---
 
+## 10. TASK-007: Library 엔티티 - Value Object 구현
+
+**일시:** 2026-02-02
+**요청:** TASK-007 수행 (Library 엔티티에 Value Object 적용)
+
+**조치 내용:**
+
+### 1. Value Object 구현 (3개)
+
+#### Location.java
+
+- 위도(Latitude), 경도(Longitude) 묶음
+- 유효 범위 검증: 위도 -90~90, 경도 -180~180
+- `@Embeddable` 적용, 불변 객체
+- **비즈니스 메서드:**
+  - `distanceFrom(Location other)`: Haversine 공식으로 거리 계산 (km)
+  - `isWithinRadius(Location other, double radiusKm)`: 반경 내 포함 여부
+  - `isPresent()`: 위치 정보 존재 확인
+
+#### Address.java
+
+- 주소 정보 (선택값, 최대 500자)
+- 불변 객체
+- **비즈니스 메서드:**
+  - `contains(keyword)`: 키워드 포함 여부
+  - `isInDistrict(district)`: 특정 구 포함 여부
+  - `isRoadAddress()`: 도로명 주소 여부
+
+#### OperatingHours.java
+
+- 운영 시간 정보 (선택값, 최대 500자)
+- 불변 객체
+- **비즈니스 메서드:**
+  - `isOpenOn(DayOfWeek)`: 특정 요일 운영 여부
+  - `isOpenNow()`: 현재 운영 중 여부
+  - `is24Hours()`: 24시간 운영 여부
+
+### 2. Library 엔티티 리팩토링
+
+**변경 전:**
+
+```java
+private String address;
+private BigDecimal latitude;
+private BigDecimal longitude;
+private String operatingHours;
+```
+
+**변경 후:**
+
+```java
+
+@Embedded
+private Address address;
+@Embedded
+private Location location;
+@Embedded
+private OperatingHours operatingHours;
+```
+
+**추가 개선사항:**
+
+- 팩토리 메서드: `Library.create()`
+- 비즈니스 로직 메서드:
+  - `distanceFrom(Library other)`, `distanceFromLocation(lat, lng)`
+  - `isWithinRadius(lat, lng, radiusKm)`: 반경 필터링
+  - `isInDistrict(district)`: 구 필터링
+  - `isOpenNow()`, `is24Hours()`: 운영 상태 확인
+- 필드 추가: `district`, `website`, `closedDays`
+- 인덱스 추가: `idx_library_name`, `idx_library_location`
+
+### 3. 핵심 기능: Haversine 거리 계산
+
+**Location VO의 거리 계산 공식:**
+
+```java
+// 지구 곡률을 고려한 정확한 거리 (km)
+final int EARTH_RADIUS_KM = 6371;
+double a = sin(dLat / 2)² +
+
+cos(lat1) ×
+
+cos(lat2) ×
+
+sin(dLon/2)²
+double c = 2 ×
+
+atan2(√a, √(1-a))
+distance =EARTH_RADIUS_KM ×c
+```
+
+**사용 예:**
+
+```java
+Library gangnam = Library.create("강남도서관",
+        BigDecimal.valueOf(37.5172), BigDecimal.valueOf(127.0473));
+Library seocho = Library.create("서초도서관",
+        BigDecimal.valueOf(37.4838), BigDecimal.valueOf(127.0324));
+
+double distance = gangnam.distanceFrom(seocho);  // ~3.8 km
+boolean isNearby = gangnam.isWithinRadius(
+        BigDecimal.valueOf(37.5), BigDecimal.valueOf(127.0), 5.0);  // true
+```
+
+### 4. 장점
+
+**도메인 로직 캡슐화:**
+
+- 거리 계산 로직이 Location VO에 위치 → Service 레이어 간결화
+
+**재사용성:**
+
+- Location VO는 User의 현재 위치 등 다른 엔티티에서도 재사용 가능
+
+**비즈니스 규칙 명확화:**
+
+- "반경 5km 이내 도서관" → `isWithinRadius()` 메서드로 명확히 표현
+
+### 빌드 검증
+- `./gradlew build -x test` 성공
+
+---
+
 ## 변경 이력 (Changelog)
 
-| 일시         | 변경 대상     | 변경 내용                                                                   |
-|------------|-----------|-------------------------------------------------------------------------|
-| 2026-01-30 | PRD.md    | 개발 일정 9-Phase 15주로 갱신                                                   |
-| 2026-01-30 | TRD.md    | 기술 스택 Spring Boot 기준 전면 갱신 (18곳)                                        |
-| 2026-01-30 | TASKS.md  | PostgreSQL 14+, 신규 태스크 3개, 집계 갱신                                        |
-| 2026-01-30 | CLAUDE.md | 신규 생성 (PRD/TRD/TASKS 기반 프로젝트 컨텍스트)                                      |
-| 2026-01-30 | backend/  | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조         |
-| 2026-01-30 | frontend/ | TASK-004 완료 - React + Vite 초기 설정 및 라우팅/구조 구성                            |
-| 2026-01-30 | backend/  | TASK-002 완료 - Docker Compose(PostgreSQL/Redis), Flyway 스키마/Entity 추가    |
-| 2026-01-30 | backend/  | TASK-003 완료 - Redis 캐시 설정, CacheManager/RedisTemplate 구성                |
-| 2026-01-30 | backend/  | backend/README.md 생성 - 로컬 개발 환경 설정 가이드                                  |
-| 2026-02-02 | frontend/ | TASK-005 완료 - Tailwind CSS, Zustand, Axios 설정 및 API 서비스 레이어 구성          |
-| 2026-02-02 | frontend/ | frontend/README.md 업데이트 - 기술 스택 및 프로젝트 구조 문서화                           |
-| 2026-02-02 | docs/     | LOCAL_SETUP.md, README.md, 실행 스크립트 생성 - 로컬 실행 가이드                       |
-| 2026-02-02 | backend/  | TASK-006 완료 - Book 엔티티 Value Object 적용 (ISBN, Title, Author, Publisher) |
-| 2026-02-02 | backend/  | domain/vo 패키지 생성 - DDD Value Object 패턴 적용 시작                            |
+| 일시         | 변경 대상     | 변경 내용                                                                         |
+|------------|-----------|-------------------------------------------------------------------------------|
+| 2026-01-30 | PRD.md    | 개발 일정 9-Phase 15주로 갱신                                                         |
+| 2026-01-30 | TRD.md    | 기술 스택 Spring Boot 기준 전면 갱신 (18곳)                                              |
+| 2026-01-30 | TASKS.md  | PostgreSQL 14+, 신규 태스크 3개, 집계 갱신                                              |
+| 2026-01-30 | CLAUDE.md | 신규 생성 (PRD/TRD/TASKS 기반 프로젝트 컨텍스트)                                            |
+| 2026-01-30 | backend/  | TASK-001 완료 - Spring Boot 3.5.10 프로젝트 생성, Clean Architecture 구조               |
+| 2026-01-30 | frontend/ | TASK-004 완료 - React + Vite 초기 설정 및 라우팅/구조 구성                                  |
+| 2026-01-30 | backend/  | TASK-002 완료 - Docker Compose(PostgreSQL/Redis), Flyway 스키마/Entity 추가          |
+| 2026-01-30 | backend/  | TASK-003 완료 - Redis 캐시 설정, CacheManager/RedisTemplate 구성                      |
+| 2026-01-30 | backend/  | backend/README.md 생성 - 로컬 개발 환경 설정 가이드                                        |
+| 2026-02-02 | frontend/ | TASK-005 완료 - Tailwind CSS, Zustand, Axios 설정 및 API 서비스 레이어 구성                |
+| 2026-02-02 | frontend/ | frontend/README.md 업데이트 - 기술 스택 및 프로젝트 구조 문서화                                 |
+| 2026-02-02 | docs/     | LOCAL_SETUP.md, README.md, 실행 스크립트 생성 - 로컬 실행 가이드                             |
+| 2026-02-02 | backend/  | TASK-006 완료 - Book 엔티티 Value Object 적용 (ISBN, Title, Author, Publisher)       |
+| 2026-02-02 | backend/  | domain/vo 패키지 생성 - DDD Value Object 패턴 적용 시작                                  |
+| 2026-02-02 | backend/  | TASK-007 완료 - Library 엔티티 Value Object 적용 (Location, Address, OperatingHours) |
+| 2026-02-02 | backend/  | Location VO - Haversine 공식 거리 계산 구현                                           |
 
 ---
 
