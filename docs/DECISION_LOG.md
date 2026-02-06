@@ -1,7 +1,7 @@
 # 서울 공공 도서관 책 검색 서비스
 ## Decision Log (의사결정 기록)
 
-**최종 갱신일:** 2026년 2월 2일 (TASK-006, 007 완료)
+**최종 갱신일:** 2026년 2월 2일 (TASK-006, 007, 008 완료)
 
 ---
 
@@ -527,6 +527,149 @@ boolean isNearby = gangnam.isWithinRadius(
 
 ---
 
+## 11. TASK-008: LibraryBook 엔티티 - 대여 상태 관리 및 연관관계
+
+**일시:** 2026-02-02
+**요청:** TASK-008 수행 (LibraryBook 엔티티 개선 - 대여 상태 관리)
+
+**조치 내용:**
+
+### 1. LoanStatus Enum 생성
+
+도서 대여 상태를 타입 안전하게 관리하기 위한 Enum:
+
+```java
+public enum LoanStatus {
+  AVAILABLE("대여 가능"),
+  ON_LOAN("대여 중"),
+  RESERVED("예약됨");
+}
+```
+
+**비즈니스 메서드:**
+
+- `isAvailable()`: 대여 가능 상태 확인
+- `isOnLoan()`: 대여 중 상태 확인
+- `isReserved()`: 예약 상태 확인
+
+### 2. LibraryBook 엔티티 리팩토링
+
+**변경 전:**
+
+```java
+
+@Column(length = 20, nullable = false)
+private String status = "available";
+
+@Column(name = "due_date")
+private LocalDate dueDate;
+```
+
+**변경 후:**
+
+```java
+@Enumerated(EnumType.STRING)
+@Column(name = "status", length = 20, nullable = false)
+private LoanStatus status;
+
+@Column(name = "total_copies", nullable = false)
+private Integer totalCopies;
+
+@Column(name = "available_copies", nullable = false)
+private Integer availableCopies;
+
+@Column(name = "due_date")
+private LocalDate dueDate;
+```
+
+**추가 필드:**
+
+- `totalCopies`: 총 소장 부수
+- `availableCopies`: 대여 가능 부수
+- `createdAt`: 생성일
+
+### 3. 비즈니스 로직 메서드
+
+**대여 관리:**
+
+- `loan(LocalDate dueDate)`: 대여 처리
+- `returnBook()`: 반납 처리
+- `reserve()`: 예약 처리
+- `cancelReservation()`: 예약 취소
+
+**상태 확인:**
+
+- `isLoanable()`: 대여 가능 여부 (상태=AVAILABLE && availableCopies > 0)
+- `isOverdue()`: 반납일 지났는지 확인
+- `isDueSoon()`: 반납일 임박 (D-3 이내)
+- `getLoanRate()`: 대여율 계산 (%)
+
+**기타:**
+
+- `updateCopies(total, available)`: 소장 부수 업데이트
+- `belongsTo(library, book)`: 특정 도서관/도서 여부 확인
+
+### 4. 사용 예제
+
+```java
+// 도서관에 도서 등록 (총 3부 소장)
+LibraryBook lb = LibraryBook.create(library, book, 3);
+// 초기 상태: AVAILABLE, available=3, total=3
+
+// 대여 처리
+lb.loan(LocalDate.now().plusDays(14));
+// 상태: AVAILABLE, available=2, total=3
+
+// 추가 대여
+lb.loan(LocalDate.now().plusDays(14));
+lb.loan(LocalDate.now().plusDays(14));
+// 상태: ON_LOAN, available=0, total=3 (모두 대여 중)
+
+// 대여 불가능 상태에서 대여 시도
+lb.loan(LocalDate.now().plusDays(14));
+// IllegalStateException 발생
+
+// 반납 처리
+lb.returnBook();
+// 상태: AVAILABLE, available=1, total=3
+
+// 대여율 확인
+double rate = lb.getLoanRate();  // 66.67% (2/3)
+```
+
+### 5. Flyway 마이그레이션
+
+`V2__add_library_book_copies.sql` 생성:
+
+- `total_copies`, `available_copies` 컬럼 추가
+- `created_at` 컬럼 추가
+- `status` VARCHAR(20)로 변경, enum 값으로 업데이트
+- 인덱스 추가: `idx_library_book_status`, `idx_library_book_library`, `idx_library_book_book`
+- 제약조건 추가: `available_copies <= total_copies`
+
+### 6. 장점
+
+**타입 안전성:**
+
+- String → LoanStatus enum으로 변경
+- 컴파일 타임에 타입 체크
+
+**비즈니스 규칙 명확화:**
+
+- 대여/반납 로직이 엔티티에 캡슐화
+- Service 레이어 간결화
+
+**데이터 무결성:**
+
+- `available_copies <= total_copies` 제약조건
+- 상태 전이 로직 (AVAILABLE ↔ ON_LOAN ↔ RESERVED)
+
+### 빌드 검증
+
+- `./gradlew build -x test` 성공
+
+---
+
 ## 변경 이력 (Changelog)
 
 | 일시         | 변경 대상     | 변경 내용                                                                         |
@@ -547,6 +690,8 @@ boolean isNearby = gangnam.isWithinRadius(
 | 2026-02-02 | backend/  | domain/vo 패키지 생성 - DDD Value Object 패턴 적용 시작                                  |
 | 2026-02-02 | backend/  | TASK-007 완료 - Library 엔티티 Value Object 적용 (Location, Address, OperatingHours) |
 | 2026-02-02 | backend/  | Location VO - Haversine 공식 거리 계산 구현                                           |
+| 2026-02-02 | backend/  | TASK-008 완료 - LibraryBook 엔티티 대여 상태 관리 (LoanStatus enum)                      |
+| 2026-02-02 | backend/  | Flyway V2 마이그레이션 - library_books 테이블 소장 부수 필드 추가                              |
 
 ---
 
